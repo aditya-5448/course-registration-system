@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Registration Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #f0f2f5; }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-university text-2xl text-blue-300"></i>
+                    <span class="font-bold text-xl tracking-wide">UniReg Portal</span>
+                </div>
+                <div id="navUserSection" class="hidden flex items-center gap-4">
+                    <span id="navRoleBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-blue-800 border border-blue-700">Student</span>
+                    <button onclick="logout()" class="text-sm hover:text-red-300 transition">Log Out</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+
+        <!-- LOGIN SCREEN -->
+        <div id="viewLogin" class="max-w-md mx-auto mt-12 bg-white rounded-xl shadow-xl overflow-hidden fade-in">
+            <div class="bg-gradient-to-r from-blue-800 to-blue-600 p-8 text-center">
+                <h1 class="text-3xl font-bold text-white mb-2">Welcome</h1>
+                <p class="text-blue-100">Please select your portal access</p>
+            </div>
+            <div class="p-8 space-y-4">
+                <button onclick="login('student')" class="w-full flex items-center p-4 border-2 border-gray-100 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition group">
+                    <div class="bg-blue-100 text-blue-600 w-12 h-12 rounded-full flex items-center justify-center mr-4 group-hover:bg-blue-600 group-hover:text-white transition">
+                        <i class="fas fa-user-graduate text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-gray-800">Student Portal</h3>
+                        <p class="text-xs text-gray-500">Register for classes</p>
+                    </div>
+                </button>
+
+                <button onclick="login('admin')" class="w-full flex items-center p-4 border-2 border-gray-100 rounded-xl hover:border-gray-600 hover:bg-gray-50 transition group">
+                    <div class="bg-gray-200 text-gray-600 w-12 h-12 rounded-full flex items-center justify-center mr-4 group-hover:bg-gray-700 group-hover:text-white transition">
+                        <i class="fas fa-shield-alt text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-gray-800">Admin Dashboard</h3>
+                        <p class="text-xs text-gray-500">Manage courses</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- STUDENT DASHBOARD -->
+        <div id="viewStudent" class="hidden fade-in space-y-6">
+
+            <!-- Statistics Panel -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="w-full md:w-1/2">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-sm font-bold text-gray-500">Your Credit Load</span>
+                        <span class="text-sm font-bold text-blue-600"><span id="creditUsed">0</span> / 18 Max</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div id="creditBar" class="bg-blue-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="switchTab('catalog')" id="btnTabCatalog" class="px-6 py-2 rounded-lg bg-blue-600 text-white font-medium text-sm shadow hover:bg-blue-700 transition">Course Catalog</button>
+                    <button onclick="switchTab('schedule')" id="btnTabSchedule" class="px-6 py-2 rounded-lg bg-white text-gray-600 font-medium text-sm border hover:bg-gray-50 transition">My Schedule</button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div id="searchBox" class="relative">
+                <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                <input type="text" id="searchInput" onkeyup="filterCourses()" placeholder="Search courses by name or code..." 
+                    class="w-full pl-12 pr-4 py-3 rounded-xl border-gray-200 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+            </div>
+
+            <!-- Catalog Grid -->
+            <div id="tabCatalog" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- Schedule -->
+            <div id="tabSchedule" class="hidden bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-6 border-b flex justify-between items-center bg-gray-50">
+                    <h2 class="font-bold text-lg text-gray-800">Registered Classes</h2>
+                    <button onclick="window.print()" class="text-blue-600 hover:text-blue-800 text-sm">
+                        <i class="fas fa-print mr-1"></i> Print
+                    </button>
+                </div>
+                <div id="scheduleList" class="divide-y divide-gray-100"></div>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD -->
+        <div id="viewAdmin" class="hidden fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                <!-- COURSE FORM -->
+                <div class="bg-white p-6 rounded-xl shadow-lg h-fit">
+                    <h3 class="font-bold text-lg mb-4 text-gray-800 border-b pb-2">Create New Course</h3>
+
+                    <form onsubmit="addCourse(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Code</label>
+                            <input type="text" id="addCode" placeholder="e.g. CS101" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Name</label>
+                            <input type="text" id="addName" placeholder="Course Title" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Credits</label>
+                                <input type="number" id="addCredits" value="3" min="1" max="5" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Seats</label>
+                                <input type="number" id="addSeats" value="30" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 rounded transition">Add Course</button>
+                    </form>
+                </div>
+
+                <!-- COURSE TABLE -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-4 bg-gray-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">Existing Courses</h3>
+                        <button onclick="resetData()" class="text-xs text-red-500 hover:underline">Reset System</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 text-xs uppercase text-gray-500 font-bold">
+                                    <th class="p-3">Course</th>
+                                    <th class="p-3">Credits</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody" class="text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-2xl transform translate-y-20 transition-transform duration-300 z-50">
+        Message goes here
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+        // Default courses
+        const defaultCourses = [
+            { id: 1, code: 'CS101', name: 'Intro to Programming', credits: 4, seats: 5, maxSeats: 30 },
+            { id: 2, code: 'MATH200', name: 'Calculus II', credits: 4, seats: 0, maxSeats: 25 },
+            { id: 3, code: 'ENG105', name: 'Creative Writing', credits: 3, seats: 12, maxSeats: 20 },
+            { id: 4, code: 'PHYS100', name: 'General Physics', credits: 4, seats: 8, maxSeats: 30 },
+            { id: 5, code: 'HIST150', name: 'World History', credits: 3, seats: 25, maxSeats: 40 }
+        ];
+
+        let courses = JSON.parse(localStorage.getItem('uni_courses')) || defaultCourses;
+        let myCourses = JSON.parse(localStorage.getItem('uni_my_courses')) || [];
+
+        function saveData() {
+            localStorage.setItem('uni_courses', JSON.stringify(courses));
+            localStorage.setItem('uni_my_courses', JSON.stringify(myCourses));
+        }
+
+        // LOGIN
+        function login(role) {
+            document.getElementById('viewLogin').classList.add('hidden');
+            document.getElementById('navUserSection').classList.remove('hidden');
+
+            if (role === 'student') {
+                document.getElementById('viewStudent').classList.remove('hidden');
+                document.getElementById('navRoleBadge').innerText = "Student";
+                updateStats();
+                renderCatalog();
+            } else {
+                document.getElementById('viewAdmin').classList.remove('hidden');
+                document.getElementById('navRoleBadge').innerText = "Admin";
+                renderAdminTable();
+            }
+        }
+
+        function logout() { location.reload(); }
+
+        // STUDENT: Switch Tabs
+        function switchTab(tab) {
+            if (tab === 'catalog') {
+                document.getElementById('tabCatalog').classList.remove('hidden');
+                document.getElementById('tabSchedule').classList.add('hidden');
+                document.getElementById('searchBox').classList.remove('hidden');
+
+                document.getElementById('btnTabCatalog').className =
+                    "px-6 py-2 rounded-lg bg-blue-600 text-white font-medium text-sm shadow hover:bg-blue-700 transition";
+
+                document.getElementById('btnTabSchedule').className =
+                    "px-6 py-2 rounded-lg bg-white text-gray-600 font-medium text-sm border hover:bg-gray-50 transition";
+
+            } else {
+                document.getElementById('tabCatalog').classList.add('hidden');
+                document.getElementById('tabSchedule').classList.remove('hidden');
+                document.getElementById('searchBox').classList.add('hidden');
+
+                document.getElementById('btnTabSchedule').className =
+                    "px-6 py-2 rounded-lg bg-blue-600 text-white font-medium text-sm shadow hover:bg-blue-700 transition";
+
+                document.getElementById('btnTabCatalog').className =
+                    "px-6 py-2 rounded-lg bg-white text-gray-600 font-medium text-sm border hover:bg-gray-50 transition";
+
+                renderSchedule();
+            }
+        }
+
+        // STUDENT: Update Credit Load
+        function updateStats() {
+            const used = myCourses.reduce((sum, id) => {
+                const c = courses.find(x => x.id === id);
+                return sum + (c ? c.credits : 0);
+            }, 0);
+
+            document.getElementById('creditUsed').innerText = used;
+            document.getElementById('creditBar').style.width = (used / 18 * 100) + '%';
+        }
+
+        // STUDENT: Render Course Catalog
+        function renderCatalog() {
+            const grid = document.getElementById('tabCatalog');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            grid.innerHTML = '';
+
+            courses.forEach(c => {
+                if (!c.name.toLowerCase().includes(search) && !c.code.toLowerCase().includes(search)) return;
+
+                const isEnrolled = myCourses.includes(c.id);
+                const isFull = c.seats <= 0;
+
+                let btn = `<button onclick="enroll(${c.id})" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded transition">Enroll (${c.credits} CR)</button>`;
+
+                if (isEnrolled)
+                    btn = `<button disabled class="w-full mt-4 bg-green-100 text-green-700 font-bold py-2 rounded cursor-default border border-green-200"><i class="fas fa-check"></i> Enrolled</button>`;
+                else if (isFull)
+                    btn = `<button disabled class="w-full mt-4 bg-gray-100 text-gray-400 font-bold py-2 rounded cursor-not-allowed">Class Full</button>`;
+
+                grid.innerHTML += `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
+                        <div class="flex justify-between items-start">
+                            <span class="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-1 rounded">${c.code}</span>
+                            <span class="text-xs font-bold ${c.seats > 0 ? 'text-green-600' : 'text-red-500'}">${c.seats} Seats</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800 mt-2">${c.name}</h3>
+                        <p class="text-sm text-gray-500 mt-1">${c.credits} Credits</p>
+                        ${btn}
+                    </div>
+                `;
+            });
+        }
+
+        // STUDENT: Enroll in Course
+        function enroll(id) {
+            const course = courses.find(c => c.id === id);
+            const currentCredits = myCourses.reduce((sum, cid) => sum + (courses.find(x => x.id === cid)?.credits || 0), 0);
+
+            if (currentCredits + course.credits > 18) {
+                showToast("Credit limit (18) exceeded!");
+                return;
+            }
+
+            if (course.seats > 0 && !myCourses.includes(id)) {
+                course.seats--;
+                myCourses.push(id);
+                saveData();
+                renderCatalog();
+                updateStats();
+                showToast("Enrolled successfully!");
+            }
+        }
+
+        // STUDENT: Drop Course
+        function drop(id) {
+            if (confirm("Drop this course?")) {
+                const course = courses.find(c => c.id === id);
+                if (course) course.seats++;
+
+                myCourses = myCourses.filter(mid => mid !== id);
+
+                saveData();
+                renderSchedule();
+                updateStats();
+                showToast("Course dropped.");
+            }
+        }
+
+        // STUDENT: Render Schedule
+        function renderSchedule() {
+            const list = document.getElementById('scheduleList');
+            list.innerHTML = '';
+
+            if (myCourses.length === 0) {
+                list.innerHTML = `<div class="p-8 text-center text-gray-400">No courses registered yet.</div>`;
+                return;
+            }
+
+            myCourses.forEach(id => {
+                const c = courses.find(x => x.id === id);
+                if (!c) return;
+
+                list.innerHTML += `
+                    <div class="p-4 flex items-center justify-between hover:bg-gray-50">
+                        <div>
+                            <h4 class="font-bold text-gray-800">${c.code}: ${c.name}</h4>
+                            <span class="text-xs bg-gray-200 px-2 py-1 rounded text-gray-600">${c.credits} Credits</span>
+                        </div>
+                        <button onclick="drop(${c.id})" class="text-red-500 hover:text-red-700 font-medium text-sm">Drop</button>
+                    </div>
+                `;
+            });
+        }
+
+        function filterCourses() { renderCatalog(); }
+
+        // ADMIN: Render Course Table
+        function renderAdminTable() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '';
+
+            courses.forEach(c => {
+                const percent = ((c.maxSeats - c.seats) / c.maxSeats) * 100;
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                        <td class="p-3">
+                            <div class="font-bold text-gray-800">${c.code}</div>
+                            <div class="text-xs text-gray-500">${c.name}</div>
+                        </td>
+
+                        <td class="p-3 text-gray-600">${c.credits}</td>
+
+                        <td class="p-3">
+                            <div class="w-24 bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-blue-600 h-2 rounded-full" style="width: ${percent}%"></div>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-1">${c.seats} left</div>
+                        </td>
+
+                        <td class="p-3 text-right">
+                            <button onclick="deleteCourse(${c.id})" class="text-gray-400 hover:text-red-600">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ADMIN: Add Course
+        function addCourse(e) {
+            e.preventDefault();
+            const newId = Date.now();
+
+            const newCourse = {
+                id: newId,
+                code: document.getElementById('addCode').value.toUpperCase(),
+                name: document.getElementById('addName').value,
+                credits: parseInt(document.getElementById('addCredits').value),
+                seats: parseInt(document.getElementById('addSeats').value),
+                maxSeats: parseInt(document.getElementById('addSeats').value)
+            };
+
+            courses.push(newCourse);
+            saveData();
+            renderAdminTable();
+            showToast("Course added successfully!");
+
+            document.getElementById('addCode').value = '';
+            document.getElementById('addName').value = '';
+        }
+
+        // ADMIN: Delete Course
+        function deleteCourse(id) {
+            if (confirm("Delete this course?")) {
+                courses = courses.filter(c => c.id !== id);
+                myCourses = myCourses.filter(mid => mid !== id);
+
+                saveData();
+                renderAdminTable();
+                showToast("Course deleted.");
+            }
+        }
+
+        // ADMIN: Reset System
+        function resetData() {
+            if (confirm("Reset system to default courses?")) {
+                courses = JSON.parse(JSON.stringify(defaultCourses));
+                myCourses = [];
+
+                saveData();
+                renderAdminTable();
+                showToast("System reset complete.");
+            }
+        }
+
+        // TOAST
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.transform = "translateY(0)";
+            setTimeout(() => { toast.style.transform = "translateY(150%)"; }, 2000);
+        }
+
+    </script>
+
+</body>
+</html>
